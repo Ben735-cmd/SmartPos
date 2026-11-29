@@ -80,7 +80,6 @@ export default function SalesTab({ shop }: { shop: Shop }) {
                     {money(s.total)}
                   </strong>
                   {s.status === "refunded" && <div className="badge out">Refunded</div>}
-                  {s.pending && <div className="badge low">Saved on phone</div>}
                 </div>
               </div>
               <div className="row" style={{ marginTop: 6 }}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { outboxAll } from "@/lib/idb";
-import { discardOp, retryFailed, trySync, useSync } from "@/lib/offline";
+import { discardOp, retryFailed, useSync } from "@/lib/offline";
 import { describeOp } from "@/lib/pending";
 import type { OutboxOp } from "@/lib/types";
 
@@ -18,20 +18,12 @@ export default function StatusBar() {
   } else if (s.authNeeded) {
     text = "Sign in again to finish syncing";
     cls = "out";
-  } else if (!s.online) {
-    text = s.pending > 0 ? `Offline · ${s.pending} saved on phone` : "Offline · you can keep selling";
-    cls = "low";
-  } else if (s.syncing && s.pending > 0) {
-    text = `Syncing ${s.pending}…`;
-    cls = "low";
-  } else if (s.pending > 0) {
-    text = `${s.pending} waiting to sync`;
-    cls = "low";
   } else {
-    text = "✓ All saved";
+    // Saving and syncing happen quietly in the background. Only show something when the person must act.
+    return null;
   }
 
-  const clickable = s.failed > 0 || s.pending > 0;
+  const clickable = s.failed > 0;
 
   return (
     <>
@@ -40,7 +32,6 @@ export default function StatusBar() {
         style={{ border: 0, cursor: clickable ? "pointer" : "default" }}
         onClick={() => {
           if (s.failed > 0) setOpen(true);
-          else if (s.pending > 0) void trySync();
         }}
         aria-live="polite"
       >

@@ -205,9 +205,6 @@ export default function SellTab({ shop }: { shop: Shop }) {
       </div>
 
       {notice && <div className="notice">{notice}</div>}
-      {stale && products.length > 0 && !sync.online && (
-        <p className="muted">Offline: showing your product list from the last time you were connected.</p>
-      )}
 
       {loading ? (
         <p className="muted">Loading products…</p>

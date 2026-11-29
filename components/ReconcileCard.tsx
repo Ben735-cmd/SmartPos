@@ -156,7 +156,6 @@ export default function ReconcileCard({ shopId, sales, online }: { shopId: strin
         );
       })}
 
-      {!isToday && <p className="muted">Sales still waiting to sync from a phone may not be included yet.</p>}
       {error && <div className="error">{error}</div>}
       {msg && <div className="notice">{msg}</div>}
       <div style={{ height: 8 }} />

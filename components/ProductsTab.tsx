@@ -231,12 +231,6 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
   return (
     <>
       {notice && <div className="notice">{notice}</div>}
-      {stale && !sync.online && (
-        <p className="muted">
-          Offline: showing your list from the last time you were connected. Adding, editing and removing products needs
-          internet. You can still sell, and use “Item not listed” at the till.
-        </p>
-      )}
 
       {!cashier && <div className="stats">
         <div className="stat">

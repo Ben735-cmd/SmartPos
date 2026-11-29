@@ -158,12 +158,6 @@ export default function ReportsTab({ shop }: { shop: Shop }) {
 
   return (
     <>
-      {stale && !sync.online && (
-        <p className="muted">
-          Offline: these figures use your last saved data plus sales made on this phone since. They'll update when you're
-          back online.
-        </p>
-      )}
       <h2>Today</h2>
       <div className="stats">
         <div className="stat">
