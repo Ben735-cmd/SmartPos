@@ -42,6 +42,8 @@ export type Sale = {
   status: "completed" | "refunded";
   created_at: string;
   cashier_name?: string | null;
+  /** Cash handed over by the customer (cash sales only). Change is worked out from it. */
+  amount_received?: number | null;
   sale_items?: SaleItem[];
   /** True while the sale is saved on this device but not yet confirmed by the server. */
   pending?: boolean;
@@ -55,6 +57,7 @@ export type SalePayload = {
   created_at: string;
   payment_method: PaymentMethod;
   payment_reference: string | null;
+  amount_received?: number | null;
   items: {
     product_id: string | null;
     name: string;

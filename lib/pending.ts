@@ -15,6 +15,7 @@ export function buildSalePayload(
   lines: { product: Product; quantity: number }[],
   method: PaymentMethod,
   reference: string | null,
+  amountReceived: number | null = null,
   now: Date = new Date()
 ): SalePayload {
   const id = uuid();
@@ -28,6 +29,7 @@ export function buildSalePayload(
     created_at: now.toISOString(),
     payment_method: method,
     payment_reference: method === "cash" ? null : reference,
+    amount_received: method === "cash" ? amountReceived : null,
     items: lines.map((l) => ({
       product_id: l.product.id,
       name: l.product.name,
@@ -46,6 +48,7 @@ export function salePayloadToSale(p: SalePayload, cashierName?: string | null): 
     total: round2(p.items.reduce((s, it) => s + it.unit_price * it.quantity, 0)),
     payment_method: p.payment_method,
     payment_reference: p.payment_reference,
+    amount_received: p.amount_received ?? null,
     status: "completed",
     created_at: p.created_at,
     pending: true,

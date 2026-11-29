@@ -15,6 +15,10 @@ export function receiptText(shop: Shop, sale: Sale): string {
   }
   lines.push("--------------------------");
   lines.push(`TOTAL ${money(sale.total)}`);
+  if (sale.payment_method === "cash" && sale.amount_received != null) {
+    lines.push(`Received ${money(sale.amount_received)}`);
+    lines.push(`Change ${money(Math.round((sale.amount_received - sale.total) * 100) / 100)}`);
+  }
   lines.push(
     `Paid: ${PAYMENT_LABELS[sale.payment_method]}${sale.payment_reference ? " (" + sale.payment_reference + ")" : ""}`
   );
@@ -60,6 +64,18 @@ export default function Receipt({ shop, sale, onClose }: { shop: Shop; sale: Sal
           <strong>TOTAL</strong>
           <strong>{money(sale.total)}</strong>
         </div>
+        {sale.payment_method === "cash" && sale.amount_received != null && (
+          <>
+            <div className="line">
+              <span>Received</span>
+              <span>{money(sale.amount_received)}</span>
+            </div>
+            <div className="line">
+              <span>Change</span>
+              <span>{money(Math.round((sale.amount_received - sale.total) * 100) / 100)}</span>
+            </div>
+          </>
+        )}
         <div className="muted">
           Paid: {PAYMENT_LABELS[sale.payment_method]}
           {sale.payment_reference ? ` (${sale.payment_reference})` : ""}

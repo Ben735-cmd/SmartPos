@@ -100,7 +100,12 @@ export default function SellTab({ shop }: { shop: Shop }) {
     );
   }, [products, query]);
 
+  const [received, setReceived] = useState("");
   const total = cart.reduce((sum, l) => sum + l.product.price * l.quantity, 0);
+  const receivedNum = Number(received);
+  // Only counts when it covers the bill; anything less is ignored (the cashier may be taking a part payment elsewhere).
+  const cashReceived = method === "cash" && received !== "" && receivedNum >= total ? Math.round(receivedNum * 100) / 100 : null;
+  const change = cashReceived !== null ? Math.round((cashReceived - total) * 100) / 100 : null;
   // Automatic mobile payments need internet; offline (or if the cashier prefers) it falls back to typing the reference.
   const network = NETWORK_FOR[method];
   const useMomo = !!network && provider !== "manual" && sync.online && !manualMomo;
@@ -167,7 +172,7 @@ export default function SellTab({ shop }: { shop: Shop }) {
     setError("");
     try {
       const lines = cart.map((l) => ({ product: l.product, quantity: l.quantity }));
-      const payload = buildSalePayload(shop.id, lines, method, paidRef ?? (reference.trim() || null));
+      const payload = buildSalePayload(shop.id, lines, method, paidRef ?? (reference.trim() || null), cashReceived);
       await enqueue({ kind: "sale", shop_id: shop.id, payload });
       setReceipt(salePayloadToSale(payload, shop.staff_name));
       // Update the screen's stock right away; the server's numbers replace this after syncing.
@@ -179,6 +184,7 @@ export default function SellTab({ shop }: { shop: Shop }) {
       );
       setCart([]);
       setReference("");
+      setReceived("");
       setMethod("cash");
       setManualMomo(false);
     } catch {
@@ -280,6 +286,29 @@ export default function SellTab({ shop }: { shop: Shop }) {
               </button>
             ))}
           </div>
+
+          {method === "cash" && (
+            <>
+              <label htmlFor="received">Cash received from customer (optional)</label>
+              <input
+                id="received"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder={`e.g. ${Math.ceil(total / 50) * 50 || 50}`}
+                value={received}
+                onChange={(e) => setReceived(e.target.value)}
+              />
+              {received !== "" && receivedNum < total && <p className="muted" style={{ margin: "6px 0 0" }}>That's less than the total of {money(total)}.</p>}
+              {change !== null && (
+                <div className="total-line" style={{ marginTop: 8 }}>
+                  <span>Change to give</span>
+                  <span className="big">{money(change)}</span>
+                </div>
+              )}
+            </>
+          )}
 
           {method !== "cash" && !useMomo && (
             <>
