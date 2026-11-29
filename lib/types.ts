@@ -2,6 +2,8 @@ export type Shop = {
   id: string;
   name: string;
   currency: string;
+  /** VAT percentage included in prices (for example 16). Empty or null means the shop doesn't charge VAT. */
+  vat_rate?: number | null;
   /** "owner" (default) or "cashier". Saved with the shop so it works offline. */
   role?: "owner" | "cashier";
   /** The signed-in person's name, for cashiers. */
@@ -42,6 +44,8 @@ export type Sale = {
   status: "completed" | "refunded";
   created_at: string;
   cashier_name?: string | null;
+  /** VAT percentage that applied when the sale was made. */
+  vat_rate?: number | null;
   /** Cash handed over by the customer (cash sales only). Change is worked out from it. */
   amount_received?: number | null;
   sale_items?: SaleItem[];
@@ -58,6 +62,7 @@ export type SalePayload = {
   payment_method: PaymentMethod;
   payment_reference: string | null;
   amount_received?: number | null;
+  vat_rate?: number | null;
   items: {
     product_id: string | null;
     name: string;

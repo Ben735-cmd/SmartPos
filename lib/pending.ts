@@ -16,6 +16,7 @@ export function buildSalePayload(
   method: PaymentMethod,
   reference: string | null,
   amountReceived: number | null = null,
+  vatRate: number | null = null,
   now: Date = new Date()
 ): SalePayload {
   const id = uuid();
@@ -30,6 +31,7 @@ export function buildSalePayload(
     payment_method: method,
     payment_reference: method === "cash" ? null : reference,
     amount_received: method === "cash" ? amountReceived : null,
+    vat_rate: vatRate && vatRate > 0 ? vatRate : null,
     items: lines.map((l) => ({
       product_id: l.product.id,
       name: l.product.name,
@@ -49,6 +51,7 @@ export function salePayloadToSale(p: SalePayload, cashierName?: string | null): 
     payment_method: p.payment_method,
     payment_reference: p.payment_reference,
     amount_received: p.amount_received ?? null,
+    vat_rate: p.vat_rate ?? null,
     status: "completed",
     created_at: p.created_at,
     pending: true,

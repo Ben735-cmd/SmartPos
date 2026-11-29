@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { vatIn } from "@/lib/vat";
 import { daysAgo, localDate, money } from "@/lib/format";
 import { loadReportData } from "@/lib/data";
 import { outboxAll } from "@/lib/idb";
@@ -10,7 +11,7 @@ import ReconcileCard from "./ReconcileCard";
 import { uuid } from "@/lib/pending";
 import { PAYMENT_LABELS, type Expense, type PaymentMethod, type Product, type Sale, type Shop } from "@/lib/types";
 
-type Day = { date: string; revenue: number; cost: number; expenses: number };
+type Day = { date: string; revenue: number; cost: number; expenses: number; vat: number };
 
 export default function ReportsTab({ shop }: { shop: Shop }) {
   const [sales, setSales] = useState<Sale[]>([]);
@@ -57,7 +58,7 @@ export default function ReportsTab({ shop }: { shop: Shop }) {
     const days = new Map<string, Day>();
     for (let i = 0; i < 30; i++) {
       const d = localDate(daysAgo(i));
-      days.set(d, { date: d, revenue: 0, cost: 0, expenses: 0 });
+      days.set(d, { date: d, revenue: 0, cost: 0, expenses: 0, vat: 0 });
     }
     const byMethod: Record<string, number> = {};
     const productTotals = new Map<string, number>();
@@ -67,6 +68,7 @@ export default function ReportsTab({ shop }: { shop: Shop }) {
       const day = days.get(localDate(new Date(s.created_at)));
       if (day) {
         day.revenue += Number(s.total);
+        day.vat += vatIn(Number(s.total), s.vat_rate);
         for (const it of s.sale_items ?? []) day.cost += it.quantity * Number(it.unit_cost);
       }
       byMethod[s.payment_method] = (byMethod[s.payment_method] ?? 0) + Number(s.total);
@@ -86,8 +88,9 @@ export default function ReportsTab({ shop }: { shop: Shop }) {
           revenue: a.revenue + d.revenue,
           cost: a.cost + d.cost,
           expenses: a.expenses + d.expenses,
+          vat: a.vat + d.vat,
         }),
-        { revenue: 0, cost: 0, expenses: 0 }
+        { revenue: 0, cost: 0, expenses: 0, vat: 0 }
       );
 
     return {
@@ -180,6 +183,19 @@ export default function ReportsTab({ shop }: { shop: Shop }) {
           <div className="value">{money(report.month.revenue)}</div>
           <div className="muted">Profit {money(monthProfit)}</div>
         </div>
+        {report.month.vat > 0 && (
+          <>
+            <div className="stat">
+              <div className="label">VAT in today's sales</div>
+              <div className="value">{money(report.today.vat)}</div>
+            </div>
+            <div className="stat">
+              <div className="label">VAT, last 30 days</div>
+              <div className="value">{money(report.month.vat)}</div>
+              <div className="muted">Included in revenue</div>
+            </div>
+          </>
+        )}
       </div>
 
       {lowStock.length > 0 && (

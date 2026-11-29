@@ -1,6 +1,7 @@
 "use client";
 
 import { money, formatTime } from "@/lib/format";
+import { excludingVat, vatIn } from "@/lib/vat";
 import { PAYMENT_LABELS, type Sale, type Shop } from "@/lib/types";
 
 export function receiptText(shop: Shop, sale: Sale): string {
@@ -14,6 +15,10 @@ export function receiptText(shop: Shop, sale: Sale): string {
     lines.push(`${it.quantity} x ${it.product_name}  ${money(it.quantity * it.unit_price)}`);
   }
   lines.push("--------------------------");
+  if (sale.vat_rate) {
+    lines.push(`Subtotal (excl. VAT) ${money(excludingVat(sale.total, sale.vat_rate))}`);
+    lines.push(`VAT ${sale.vat_rate}% ${money(vatIn(sale.total, sale.vat_rate))}`);
+  }
   lines.push(`TOTAL ${money(sale.total)}`);
   if (sale.payment_method === "cash" && sale.amount_received != null) {
     lines.push(`Received ${money(sale.amount_received)}`);
@@ -60,6 +65,18 @@ export default function Receipt({ shop, sale, onClose }: { shop: Shop; sale: Sal
           </div>
         ))}
         <hr />
+        {sale.vat_rate ? (
+          <>
+            <div className="line">
+              <span>Subtotal (excl. VAT)</span>
+              <span>{money(excludingVat(sale.total, sale.vat_rate))}</span>
+            </div>
+            <div className="line">
+              <span>VAT {sale.vat_rate}%</span>
+              <span>{money(vatIn(sale.total, sale.vat_rate))}</span>
+            </div>
+          </>
+        ) : null}
         <div className="line">
           <strong>TOTAL</strong>
           <strong>{money(sale.total)}</strong>

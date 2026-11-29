@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getSettings, saveSettings, type Provider } from "@/lib/momo";
 import StaffCard from "./StaffCard";
+import VatCard from "./VatCard";
 import type { Shop } from "@/lib/types";
 
 const OPTIONS: { id: Provider; title: string; text: string }[] = [
@@ -67,6 +68,7 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
         </button>
       </div>
     </div>
+    {!cashier && <VatCard shop={shop} />}
     {!cashier && <StaffCard shop={shop} />}
     {!cashier && <div className="card">
       <h2>Mobile payments</h2>

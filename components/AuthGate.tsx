@@ -47,7 +47,7 @@ export default function AuthGate({
     }
     const uid = session.user.id;
     Promise.all([
-      supabase.from("shops").select("id,name,currency").maybeSingle(),
+      supabase.from("shops").select("id,name,currency,vat_rate").maybeSingle(),
       // A row here means this person is staff (a cashier) rather than the owner.
       supabase.from("shop_members").select("name,role").eq("user_id", uid).maybeSingle(),
     ]).then(async ([{ data, error }, member]) => {
@@ -69,6 +69,17 @@ export default function AuthGate({
       setShopLoaded(true);
     });
   }, [session]);
+
+  // Settings tells us when the owner changes something about the shop (like VAT).
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const next = (e as CustomEvent<Shop>).detail;
+      setShop((prev) => (prev && prev.id === next.id ? next : prev));
+      setOfflineShop((prev) => (prev && prev.id === next.id ? next : prev));
+    };
+    window.addEventListener("smartpos:shop", onChange);
+    return () => window.removeEventListener("smartpos:shop", onChange);
+  }, []);
 
   const current = session && shop ? shop : offlineShop;
 
@@ -293,7 +304,7 @@ function CreateShop({ onCreated }: { onCreated: (s: Shop) => void }) {
     const { data, error } = await supabase
       .from("shops")
       .insert({ name: name.trim() })
-      .select("id,name,currency")
+      .select("id,name,currency,vat_rate")
       .single();
     if (error) setError(isNetworkError(error) ? "No internet connection. Setting up your shop needs internet." : error.message);
     else {

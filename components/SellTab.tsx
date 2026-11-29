@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { loadProducts } from "@/lib/data";
 import { enqueue, useSync } from "@/lib/offline";
+import { vatIn } from "@/lib/vat";
 import { buildSalePayload, salePayloadToSale, uuid } from "@/lib/pending";
 import { PAYMENT_LABELS, type PaymentMethod, type Product, type Sale, type Shop } from "@/lib/types";
 import Receipt from "./Receipt";
@@ -172,7 +173,7 @@ export default function SellTab({ shop }: { shop: Shop }) {
     setError("");
     try {
       const lines = cart.map((l) => ({ product: l.product, quantity: l.quantity }));
-      const payload = buildSalePayload(shop.id, lines, method, paidRef ?? (reference.trim() || null), cashReceived);
+      const payload = buildSalePayload(shop.id, lines, method, paidRef ?? (reference.trim() || null), cashReceived, shop.vat_rate ?? null);
       await enqueue({ kind: "sale", shop_id: shop.id, payload });
       setReceipt(salePayloadToSale(payload, shop.staff_name));
       // Update the screen's stock right away; the server's numbers replace this after syncing.
@@ -276,6 +277,11 @@ export default function SellTab({ shop }: { shop: Shop }) {
             <span>Total</span>
             <span className="big">{money(total)}</span>
           </div>
+          {shop.vat_rate ? (
+            <p className="muted" style={{ margin: "2px 0 8px", textAlign: "right" }}>
+              Includes VAT {shop.vat_rate}%: {money(vatIn(total, shop.vat_rate))}
+            </p>
+          ) : null}
 
           <label id="method-label">Payment</label>
           <div className="methods" role="group" aria-labelledby="method-label">
