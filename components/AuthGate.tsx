@@ -45,24 +45,29 @@ export default function AuthGate({
       setShopLoaded(false);
       return;
     }
-    supabase
-      .from("shops")
-      .select("id,name,currency")
-      .maybeSingle()
-      .then(async ({ data, error }) => {
-        if (error) {
-          const saved = await cachedShop<Shop>();
-          if (saved && isNetworkError(error)) setShop(saved);
-          setShopLoaded(true);
-          return;
-        }
-        if (data) {
-          await cacheShop(data);
-          localStorage.setItem(ACTIVE_FLAG, "1");
-        }
-        setShop((data as Shop | null) ?? null);
+    const uid = session.user.id;
+    Promise.all([
+      supabase.from("shops").select("id,name,currency").maybeSingle(),
+      // A row here means this person is staff (a cashier) rather than the owner.
+      supabase.from("shop_members").select("name,role").eq("user_id", uid).maybeSingle(),
+    ]).then(async ([{ data, error }, member]) => {
+      if (error || (member.error && isNetworkError(member.error))) {
+        const saved = await cachedShop<Shop>();
+        if (saved && (!error || isNetworkError(error))) setShop(saved);
         setShopLoaded(true);
-      });
+        return;
+      }
+      let result: Shop | null = null;
+      if (data) {
+        result = member.data
+          ? { ...(data as Shop), role: "cashier", staff_name: member.data.name }
+          : { ...(data as Shop), role: "owner" };
+        await cacheShop(result);
+        localStorage.setItem(ACTIVE_FLAG, "1");
+      }
+      setShop(result);
+      setShopLoaded(true);
+    });
   }, [session]);
 
   const current = session && shop ? shop : offlineShop;
@@ -92,6 +97,8 @@ export default function AuthGate({
   }
 
   if (!ready) return <Splash text="Loading…" />;
+  // Staff arriving from an invite link choose their own password first.
+  if (session && session.user.user_metadata?.needs_password === true) return <SetPassword name={session.user.user_metadata?.staff_name} />;
   if (!current) {
     if (!session) return <SignIn />;
     if (!shopLoaded) return <Splash text="Loading your shop…" />;
@@ -234,6 +241,42 @@ function SignIn() {
       <p className="muted center" style={{ fontSize: 12.5 }}>
         By continuing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
       </p>
+    </div>
+  );
+}
+
+function SetPassword({ name }: { name?: string }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.auth.updateUser({ password, data: { needs_password: false } });
+    if (error) {
+      setError(isNetworkError(error) ? "No internet connection. Choosing a password needs internet." : error.message);
+      setBusy(false);
+    }
+    // On success the session updates and the app opens.
+  }
+
+  return (
+    <div className="auth">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="auth-logo" src="/logo.svg" fetchPriority="high" alt="SmartPOS" width={782} height={534} style={{ width: "min(180px, 55%)" }} />
+      <h1 className="center">{name ? `Welcome, ${name}` : "Welcome"}</h1>
+      <p className="muted center">Choose a password. You'll use it with your email to sign in next time.</p>
+      <form className="card" onSubmit={submit}>
+        <label htmlFor="new-pw">New password</label>
+        <input id="new-pw" type="password" required minLength={6} placeholder="At least 6 characters" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <div className="error">{error}</div>}
+        <div style={{ height: 8 }} />
+        <button className="btn full" disabled={busy || password.length < 6}>
+          {busy ? "Saving…" : "Save password and start"}
+        </button>
+      </form>
     </div>
   );
 }

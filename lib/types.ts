@@ -2,6 +2,10 @@ export type Shop = {
   id: string;
   name: string;
   currency: string;
+  /** "owner" (default) or "cashier". Saved with the shop so it works offline. */
+  role?: "owner" | "cashier";
+  /** The signed-in person's name, for cashiers. */
+  staff_name?: string;
 };
 
 export type Product = {
@@ -37,6 +41,7 @@ export type Sale = {
   payment_reference: string | null;
   status: "completed" | "refunded";
   created_at: string;
+  cashier_name?: string | null;
   sale_items?: SaleItem[];
   /** True while the sale is saved on this device but not yet confirmed by the server. */
   pending?: boolean;

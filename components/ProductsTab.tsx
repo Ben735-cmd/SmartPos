@@ -45,17 +45,18 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
   const [query, setQuery] = useState("");
 
   const sync = useSync();
+  const cashier = shop.role === "cashier";
   const [stale, setStale] = useState(false);
 
   async function load(first = false) {
     if (first) {
-      const quick = await loadProducts(shop.id, true);
+      const quick = await loadProducts(shop.id, true, shop.role === "cashier");
       if (quick.products.length > 0) {
         setProducts(quick.products);
         setLoading(false);
       }
     }
-    const { products: fresh, stale: isStale } = await loadProducts(shop.id);
+    const { products: fresh, stale: isStale } = await loadProducts(shop.id, false, shop.role === "cashier");
     setProducts(fresh);
     setStale(isStale);
     setLoading(false);
@@ -237,7 +238,7 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
         </p>
       )}
 
-      <div className="stats">
+      {!cashier && <div className="stats">
         <div className="stat">
           <div className="label">Stock value (at cost)</div>
           <div className="value">{money(stockValue)}</div>
@@ -246,16 +247,16 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
           <div className="label">Stock value (at selling price)</div>
           <div className="value">{money(retailValue)}</div>
         </div>
-      </div>
+      </div>}
 
-      <div className="row">
+      {!cashier && <div className="row">
         <button className="btn grow" onClick={() => { setNotice(""); setBulk(true); }}>
           ⚡ Add many
         </button>
         <button className="btn ghost grow" onClick={() => { setNotice(""); setError(""); setForm(EMPTY); }}>
           + Add one
         </button>
-      </div>
+      </div>}
 
       {products.length > 8 && (
         <input
@@ -275,7 +276,7 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
               <Icon name="box" />
             </div>
             <h3>No products yet</h3>
-            <p className="muted">Tap “Add many” to load a starter pack, a spreadsheet or a photo of your list.</p>
+            <p className="muted">{cashier ? "The shop owner hasn't added products yet." : "Tap “Add many” to load a starter pack, a spreadsheet or a photo of your list."}</p>
           </div>
         ) : (
           shown.map((p) => {
@@ -287,7 +288,7 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
                   <div className="grow">
                     <strong>{p.name}</strong>
                     <div className="muted">
-                      {money(p.price)} · cost {money(p.cost_price)}
+                      {money(p.price)}{cashier ? "" : ` · cost ${money(p.cost_price)}`}
                       {p.barcode ? ` · ${p.barcode}` : ""}
                     </div>
                   </div>
@@ -299,14 +300,14 @@ export default function ProductsTab({ shop }: { shop: Shop }) {
                     <span className="badge">{p.quick_added ? "Quick-added" : "Not counted"}</span>
                   )}
                 </div>
-                <div className="row" style={{ marginTop: 6 }}>
+                {!cashier && <div className="row" style={{ marginTop: 6 }}>
                   <button className="btn ghost small" onClick={() => edit(p)}>
                     {p.track_stock ? "Edit / restock" : "Edit / set up stock"}
                   </button>
                   <button className="btn ghost small" onClick={() => remove(p)}>
                     Remove
                   </button>
-                </div>
+                </div>}
               </div>
             );
           })

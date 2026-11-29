@@ -20,12 +20,17 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
+const CASHIER_TABS: TabId[] = ["sell", "products", "settings"];
+
 export default function Home() {
   const [tab, setTab] = useState<TabId>("sell");
 
   return (
     <AuthGate>
-      {(shop, signOut) => (
+      {(shop, signOut) => {
+        const tabs = shop.role === "cashier" ? TABS.filter((t) => CASHIER_TABS.includes(t.id)) : TABS;
+        const active = tabs.some((t) => t.id === tab) ? tab : "sell";
+        return (
         <>
           <div className="shell">
             <div className="topbar">
@@ -34,7 +39,7 @@ export default function Home() {
                 <img src="/logo-mark.svg" fetchPriority="high" alt="SmartPOS" width={44} height={32} />
                 <div>
                   <div className="name">{shop.name}</div>
-                  <div className="sub">SmartPOS</div>
+                  <div className="sub">{shop.role === "cashier" && shop.staff_name ? `Signed in as ${shop.staff_name}` : "SmartPOS"}</div>
                 </div>
               </div>
               <div className="row">
@@ -43,16 +48,16 @@ export default function Home() {
             </div>
 
             {/* Tabs stay mounted-by-key so each one refetches fresh data when opened. */}
-            {tab === "sell" && <SellTab key="sell" shop={shop} />}
-            {tab === "products" && <ProductsTab key="products" shop={shop} />}
-            {tab === "sales" && <SalesTab key="sales" shop={shop} />}
-            {tab === "reports" && <ReportsTab key="reports" shop={shop} />}
-            {tab === "settings" && <SettingsTab key="settings" shop={shop} onSignOut={signOut} />}
+            {active === "sell" && <SellTab key="sell" shop={shop} />}
+            {active === "products" && <ProductsTab key="products" shop={shop} />}
+            {active === "sales" && <SalesTab key="sales" shop={shop} />}
+            {active === "reports" && <ReportsTab key="reports" shop={shop} />}
+            {active === "settings" && <SettingsTab key="settings" shop={shop} onSignOut={signOut} />}
           </div>
 
           <nav className="tabs">
-            {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
+            {tabs.map((t) => (
+              <button key={t.id} className={active === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
                 <span className="ico">
                   <Icon name={t.icon} />
                 </span>
@@ -61,7 +66,8 @@ export default function Home() {
             ))}
           </nav>
         </>
-      )}
+        );
+      }}
     </AuthGate>
   );
 }

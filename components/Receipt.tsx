@@ -8,6 +8,7 @@ export function receiptText(shop: Shop, sale: Sale): string {
   lines.push(shop.name);
   lines.push(`Receipt ${sale.receipt_no}`);
   lines.push(formatTime(sale.created_at));
+  if (sale.cashier_name) lines.push(`Served by ${sale.cashier_name}`);
   lines.push("--------------------------");
   for (const it of sale.sale_items ?? []) {
     lines.push(`${it.quantity} x ${it.product_name}  ${money(it.quantity * it.unit_price)}`);
@@ -43,6 +44,7 @@ export default function Receipt({ shop, sale, onClose }: { shop: Shop; sale: Sal
           <strong>{shop.name}</strong>
           <div>Receipt {sale.receipt_no}</div>
           <div className="muted">{formatTime(sale.created_at)}</div>
+          {sale.cashier_name && <div className="muted">Served by {sale.cashier_name}</div>}
         </div>
         <hr />
         {(sale.sale_items ?? []).map((it) => (

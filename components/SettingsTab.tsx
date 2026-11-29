@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSettings, saveSettings, type Provider } from "@/lib/momo";
+import StaffCard from "./StaffCard";
 import type { Shop } from "@/lib/types";
 
 const OPTIONS: { id: Provider; title: string; text: string }[] = [
@@ -19,7 +20,13 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
+  const cashier = shop.role === "cashier";
+
   useEffect(() => {
+    if (cashier) {
+      setLoading(false);
+      return;
+    }
     getSettings(shop.id)
       .then((s) => {
         setProvider(s.provider);
@@ -27,7 +34,7 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
       })
       .catch(() => setError("Payment settings need internet. Connect and open this tab again."))
       .finally(() => setLoading(false));
-  }, [shop.id]);
+  }, [shop.id, cashier]);
 
   async function save() {
     setBusy(true);
@@ -50,7 +57,7 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
     <>
     <div className="card">
       <h2>{shop.name}</h2>
-      <p className="muted">Your shop on SmartPOS.</p>
+      <p className="muted">{cashier ? `You're signed in as ${shop.staff_name ?? "staff"}.` : "Your shop on SmartPOS."}</p>
       <div className="row stretch" style={{ marginTop: 8 }}>
         <a className="btn ghost grow" href="/about">
           About
@@ -60,7 +67,8 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
         </button>
       </div>
     </div>
-    <div className="card">
+    {!cashier && <StaffCard shop={shop} />}
+    {!cashier && <div className="card">
       <h2>Mobile payments</h2>
       <p className="muted">Choose how MTN MoMo, Airtel Money and Zamtel Kwacha payments work at the till.</p>
 
@@ -89,7 +97,7 @@ export default function SettingsTab({ shop, onSignOut }: { shop: Shop; onSignOut
       <button className="btn full" disabled={busy} onClick={save}>
         {busy ? "Saving…" : "Save"}
       </button>
-    </div>
+    </div>}
     </>
   );
 }

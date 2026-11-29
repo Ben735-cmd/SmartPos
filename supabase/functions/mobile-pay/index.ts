@@ -59,6 +59,9 @@ Deno.serve(async (req) => {
   }
 
   if (action === "save_settings") {
+    // Staff can sell but never change how the shop gets paid.
+    const { data: own } = await admin.from("shops").select("owner_id").eq("id", shopId).maybeSingle();
+    if (own?.owner_id !== userData.user.id) return json({ error: "Only the shop owner can change payment settings." }, 403);
     const next = String(body.provider ?? "");
     if (!PROVIDERS.includes(next)) return json({ error: "Unknown provider." }, 400);
     const key = typeof body.secret_key === "string" ? body.secret_key.trim() : "";

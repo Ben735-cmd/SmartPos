@@ -47,13 +47,13 @@ export default function SellTab({ shop }: { shop: Shop }) {
   async function load(first = false) {
     if (first) {
       // Show the saved list straight away; refresh from the server after.
-      const quick = await loadProducts(shop.id, true);
+      const quick = await loadProducts(shop.id, true, shop.role === "cashier");
       if (quick.products.length > 0) {
         setProducts(quick.products);
         setLoading(false);
       }
     }
-    const { products: fresh, stale: isStale } = await loadProducts(shop.id);
+    const { products: fresh, stale: isStale } = await loadProducts(shop.id, false, shop.role === "cashier");
     setProducts(fresh);
     setStale(isStale);
     setLoading(false);
@@ -169,7 +169,7 @@ export default function SellTab({ shop }: { shop: Shop }) {
       const lines = cart.map((l) => ({ product: l.product, quantity: l.quantity }));
       const payload = buildSalePayload(shop.id, lines, method, paidRef ?? (reference.trim() || null));
       await enqueue({ kind: "sale", shop_id: shop.id, payload });
-      setReceipt(salePayloadToSale(payload));
+      setReceipt(salePayloadToSale(payload, shop.staff_name));
       // Update the screen's stock right away; the server's numbers replace this after syncing.
       setProducts((prev) =>
         prev.map((p) => {
@@ -390,14 +390,14 @@ function NewItemForm({
       name: name.trim(),
       sku: null,
       price: Number(price),
-      cost_price: Number(cost || 0),
+      cost_price: shop.role === "cashier" ? 0 : Number(cost || 0),
       stock: fromScan ? Math.max(0, Math.floor(Number(stock) || 0)) : 0,
       low_stock_threshold: 5,
       active: true,
       barcode: fromScan ? mode.barcode : null,
       // Scanned items are new stock the owner is counting. Quick items are sold without tracking.
       track_stock: fromScan,
-      quick_added: !fromScan,
+      quick_added: !fromScan || shop.role === "cashier",
     };
     try {
       // Saved on the phone and sent to the server as soon as there's internet.
@@ -427,10 +427,10 @@ function NewItemForm({
             <label htmlFor="ni-price">Selling price (K)</label>
             <input id="ni-price" placeholder="0.00" required type="number" min="0.01" step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
           </div>
-          <div className="grow">
+          {shop.role !== "cashier" && <div className="grow">
             <label htmlFor="ni-cost">Cost (K, optional)</label>
             <input id="ni-cost" placeholder="0.00" type="number" min="0" step="0.01" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
-          </div>
+          </div>}
         </div>
         {fromScan ? (
           <>

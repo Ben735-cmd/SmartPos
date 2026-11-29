@@ -38,8 +38,9 @@ export function buildSalePayload(
   };
 }
 
-export function salePayloadToSale(p: SalePayload): Sale {
+export function salePayloadToSale(p: SalePayload, cashierName?: string | null): Sale {
   return {
+    cashier_name: cashierName ?? null,
     id: p.id,
     receipt_no: p.receipt_no,
     total: round2(p.items.reduce((s, it) => s + it.unit_price * it.quantity, 0)),

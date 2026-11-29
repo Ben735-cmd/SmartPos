@@ -47,10 +47,20 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
   return (res.data ?? []) as T;
 }
 
-export async function loadProducts(shopId: string, cacheOnly = false): Promise<{ products: Product[]; stale: boolean }> {
+export async function loadProducts(shopId: string, cacheOnly = false, cashier = false): Promise<{ products: Product[]; stale: boolean }> {
   const { data, stale } = await cached<Product[]>(
     `${shopId}:products`,
-    async () => must(await supabase.from("products").select("*").eq("active", true).order("name")),
+    async () => {
+      if (cashier) {
+        // Cashiers never receive cost prices: the server function leaves them out.
+        const rows = must(await supabase.rpc("list_products", { p_shop_id: shopId })) as Partial<Product>[];
+        return rows
+          .filter((r) => r.active !== false)
+          .map((r) => ({ ...r, cost_price: 0 }) as Product)
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+      return must(await supabase.from("products").select("*").eq("active", true).order("name"));
+    },
     cacheOnly
   );
   const ops = await outboxAll();

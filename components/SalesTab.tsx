@@ -72,7 +72,7 @@ export default function SalesTab({ shop }: { shop: Shop }) {
                 <div>
                   <strong>{s.receipt_no}</strong>
                   <div className="muted">
-                    {formatTime(s.created_at)} · {PAYMENT_LABELS[s.payment_method]}
+                    {formatTime(s.created_at)} · {PAYMENT_LABELS[s.payment_method]}{s.cashier_name ? ` · ${s.cashier_name}` : ""}
                   </div>
                 </div>
                 <div className="right">
